@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CSUDH service area in 3D</title>
+<meta name="claude:search" content="A 3D model of the 15 cities around California State University, Dominguez Hills, plus 15 nearby cities from Long Beach to Fullerton, each raised by how many adults hold a bachelor’s degree or higher. Drag to turn, pinch to zoom, tap a city for a pop-up card, and switch views: flat maps by degree rate or by area, short city names, and distance rings with nearby MBA campuses. A 3D extruded map, like a prism map or a choropleth.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141416);--ink:light-dark(#1f1f22,#ececef);--mute:light-dark(#5a5b60,#a9aab0);--line:light-dark(#e3e1dc,#33343a);--card:light-dark(#ffffff,#1d1e22);--bur:#860038;--hi:#e0a800;--bar:#1f7a5c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+header{background:var(--bur);color:#fff;padding:18px 16px 16px}
+header .w,main{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(26px,4.4vw,40px);line-height:1.08;margin:0 0 6px}
+header p{margin:0;max-width:70ch;opacity:.92}
+main{padding:4px 0 8px}
+@media (max-width:600px){#stage{height:470px}}
+@media (min-width:1000px){#stage{height:660px}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+button{font:inherit;font-size:15px;min-height:44px;padding:6px 14px;border-radius:999px;border:1px solid light-dark(#b9babd,#55565c);background:var(--card);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--bur);border-color:var(--bur);color:#fff;font-weight:600}
+button:focus-visible{outline:2px solid var(--bar);outline-offset:2px}
+.sep{flex:1}
+label.sel{display:inline-flex;align-items:center;gap:6px;font-size:14.5px;color:var(--mute)}
+label.sel select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid light-dark(#b9babd,#55565c);background:var(--card);color:var(--ink);max-width:62vw}
+#stage{position:relative;height:600px;border-radius:14px;overflow:hidden;background:#dbe6ea;touch-action:none;border:1px solid var(--line)}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;left:0;top:0;transform:translate(-50%,-100%);font-size:12.5px;font-weight:700;color:#1f1f22;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff;will-change:transform}
+.lb.sm{font-size:11px;font-weight:600;color:#5f5b54;font-style:italic}
+.lb.ex{font-size:11.5px;font-weight:600;color:#3d4a5a}
+details.abbr{margin-top:8px;font-size:14px;color:var(--mute)}details.abbr summary{cursor:pointer;min-height:32px}
+.lb.mba{font-size:13px;font-weight:800;color:#fff;background:#5b2a86;padding:1px 6px;border-radius:6px;text-shadow:none}
+.lb.ring{font-size:11px;font-weight:700;color:#860038}
+#pop .xn{font-size:13.5px;color:#5a5b60;margin:8px 0 0;border-top:1px solid #e3e1dc;padding-top:8px}
+.lyr{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
+.lyl{font-size:14px;color:var(--mute);margin-inline-end:4px}
+.lyr button{min-height:40px;font-size:14.5px;padding:4px 13px}
+@media (max-width:600px){.lyl{width:100%}.lyr button{flex:1 1 calc(50% - 6px)}}
+#lynote{margin:-4px 0 10px}
+.lb.lyr{background:#fff;color:#1f1f22;border:2px solid #5b2a86;border-radius:8px;padding:1px 7px;font-size:13px;font-weight:800;text-shadow:none;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.lb.lyr.gold{background:#f6c94a;border-color:#b58800}
+.lb.lyr.na{color:#5f5f66;font-style:italic;font-weight:600;border-color:#a9a9b0}
+.lb.lyr.plan{background:#860038;color:#fff;border-color:#860038}
+.lb.lyr{margin-top:-22px}
+.lb.lyr.bac{margin-top:17px;font-size:11.5px;border-width:1px;border-color:#860038;padding:0 5px;box-shadow:none;cursor:default}
+.lb.lyr.bac.ex{border-color:#8a8170;color:#3d4a5a}
+.tools{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:0 0 8px}
+.srch{flex:1 1 220px;display:block}.srch input{width:100%;font:inherit;font-size:16px;min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid light-dark(#b9babd,#55565c);background:var(--card);color:var(--ink)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.rad{flex:1 1 220px;display:grid;gap:0;font-size:14.5px;color:var(--mute)}.rad b{color:var(--ink)}.rad input{width:100%;accent-color:#860038;min-height:32px}
+#radt{margin:-2px 0 8px}#radt b{color:var(--ink);font-size:17px}
+#srchMsg{color:#860038}
+@keyframes popUp{from{transform:translateY(110%)}to{transform:none}}
+#tot{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0 0 10px;font-size:15px}
+#tot b{font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums}
+#tot span{color:var(--mute)}
+.lb.cs{color:var(--bur);font-size:13px;font-weight:800}
+.lb.sel{font-size:14px}
+#leg{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-size:13.5px;color:var(--mute)}
+#leg i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-inline-end:6px;vertical-align:-1px;border:1px solid #6f6b63}
+#pop{position:absolute;top:10px;left:10px;width:min(330px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;background:#fff;color:#1f1f22;border-top:4px solid var(--bur);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.28);padding:4px 16px 14px;z-index:3}
+#pop[hidden]{display:none}
+#pop .hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#pop h2{font-size:22px;margin:8px 0 2px;line-height:1.15}
+#pop .x{width:44px;height:44px;padding:0;border:0;border-radius:10px;background:none;font-size:26px;color:#1f1f22;flex:none}
+#pop .big{font-size:30px;font-weight:800;color:var(--bar);line-height:1.1;margin-top:6px}
+#pop .big.g{color:#9a7400}
+#pop .k{font-size:14px;color:#5a5b60}
+#pop .ph{font-size:15px;margin:12px 0 2px;color:var(--bur)}
+.lb.mba,.lb.cs{cursor:pointer}
+#pop .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-top:1px solid #e3e1dc;padding:7px 0;font-size:14.5px}
+#pop .row b{font-variant-numeric:tabular-nums}
+.cmp{display:grid;gap:5px;margin:8px 0 4px}
+.cmp div{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.2em;gap:8px;align-items:center;font-size:13.5px}
+.cmp span.t{height:12px;border-radius:0 3px 3px 0}
+.cmp .n{text-align:end;font-variant-numeric:tabular-nums}
+#stage:focus-visible{outline:3px solid var(--bar);outline-offset:2px}
+@media (max-width:600px){#leg{font-size:12.5px;gap:3px 12px}#pop{top:auto;bottom:8px;left:8px;right:8px;width:auto;max-height:56%;animation:popUp .28s ease-out}}
+#hint{position:absolute;left:50%;top:12px;transform:translateX(-50%);max-width:calc(100% - 24px);background:rgba(31,31,34,.82);color:#fff;font-size:13.5px;line-height:1.35;text-align:center;padding:7px 14px;border-radius:999px;pointer-events:none;transition:opacity .6s;z-index:2}
+#hint.off{opacity:0}
+#mvtog{position:absolute;right:10px;bottom:10px;z-index:3;width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;font-size:18px;background:rgba(255,255,255,.85);color:#3a3b40;border:1px solid #c9c7c1}
+#mvbar{position:absolute;right:56px;bottom:10px;z-index:3;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;max-width:calc(100% - 66px)}
+#mvbar[hidden]{display:none}
+#mvbar button{width:40px;height:40px;min-height:40px;padding:0;border-radius:10px;font-size:18px;font-weight:700;background:#fff;color:#1f1f22;border:1px solid #c9c7c1;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+#fail{position:absolute;inset:0;z-index:4;display:grid;place-items:center;padding:24px;text-align:center;color:#3a3b40;background:#eef3f6;font-size:16px}
+#fail[hidden]{display:none}
+.note{font-size:14px;color:var(--mute);max-width:80ch;margin:10px 0 0}
+.note a{color:inherit}
+h3{font-size:19px;margin:28px 0 6px}
+ul.src{font-size:14px;color:var(--mute);padding-inline-start:1.2em}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<div class="lyr" role="group" aria-label="Show on the map"><span class="lyl">Show on the map:</span><button type="button" data-ly="ba" aria-pressed="false">Bachelor’s holders</button><button type="button" data-ly="mba" aria-pressed="false">MBA enrollment</button><button type="button" data-ly="tui" aria-pressed="false">Tuition</button><button type="button" data-ly="near" aria-pressed="false">Nearest MBA</button></div>
+<div class="tools"><label class="srch"><span class="vh">Find a city</span><input type="search" id="csearch" list="clist" placeholder="Find a city, e.g. Torrance" autocomplete="off" enterkeyhint="search"><datalist id="clist"></datalist></label>
+<div class="rad"><label for="rad">Within <b id="radv">any distance</b> of CSUDH</label><input type="range" id="rad" min="0" max="25" step="1" value="0" aria-describedby="radt"></div></div>
+<p id="radt" class="note" aria-live="polite" hidden></p>
+<div class="bar" role="toolbar" aria-label="Model controls">
+<label class="sel">View <select id="view">
+<option value="rings">Flat: miles from CSUDH and MBA campuses</option>
+<option value="count">3D: degree holders</option>
+<option value="rate">3D: degree rate</option>
+<option value="flatRate">Flat: degree rate in four bands</option>
+<option value="flatArea">Flat: service area and nearby cities</option>
+</select></label>
+<label class="sel">Names <select id="names"><option value="short">Short</option><option value="full">Full</option><option value="off">Off</option></select></label>
+<button type="button" id="mNear" aria-pressed="true">Nearby cities</button>
+</div>
+<p id="tot"><span><b>238,220</b> in the 15 service-area cities</span><span><b>311,193</b> in 15 nearby cities to the east</span><span><b>549,413</b> together</span></p>
+<p id="lynote" class="note" hidden></p>
+<div id="stage" tabindex="0" aria-label="3D model of the service area. Drag to turn and tilt, pinch or scroll to zoom, two-finger or right-drag to slide, tap a city for its figures, double-tap to reset.">
+<div id="labels" aria-hidden="true"></div>
+<div id="hint" aria-hidden="true"></div>
+<button type="button" id="mvtog" aria-expanded="false" aria-controls="mvbar" title="Move buttons">✥</button>
+<div id="mvbar" role="group" aria-label="Move buttons" hidden><button type="button" data-mv="p,-1,0" aria-label="Move left">←</button><button type="button" data-mv="p,0,1" aria-label="Move up">↑</button><button type="button" data-mv="p,0,-1" aria-label="Move down">↓</button><button type="button" data-mv="p,1,0" aria-label="Move right">→</button><button type="button" data-mv="z,0.75" aria-label="Zoom in">+</button><button type="button" data-mv="z,1.333" aria-label="Zoom out">−</button><button type="button" data-mv="o,-0.35,0" aria-label="Turn left">↺</button><button type="button" data-mv="o,0.35,0" aria-label="Turn right">↻</button><button type="button" data-mv="r" aria-label="Reset the view">⟲</button></div>
+<div id="pop" role="dialog" aria-label="City figures" hidden></div>
+<div id="fail" hidden>The 3D model needs WebGL, which this browser didn’t start. The 2D map on the main site shows the same figures.</div>
+</div>
+<div id="leg" aria-label="Map key"></div>
+<details class="abbr"><summary>Short names</summary><p id="abbr"></p></details>
+<details class="abbr"><summary>How to move the map</summary><p class="note">On a phone: drag one finger to move the map, pinch to zoom, push two fingers up or down together to tilt the view, and twist two fingers (or move them sideways together) to turn it. With a mouse: drag to move and scroll to zoom. To turn the map left or right, hold the right mouse button and drag sideways; drag up or down the same way to tilt it. With a one-button mouse or a trackpad, hold Ctrl (or Shift, Alt or ⌘) while you drag. On a trackpad you can also swipe sideways with two fingers to turn, and pinch to zoom. On the keyboard, click the map first, then press Q or E to turn, Page Up or Page Down to tilt, the arrow keys to move and + or − to zoom. Tap or click a city block for its figures, or a campus name for its enrollment and MBA figures; tap empty ground or × to close them, and double-tap or double-click to go back to the starting view. If a gesture doesn’t work on your device, tap ✥ in the corner for move buttons.</p></details>
+<details class="abbr"><summary>Sources</summary>
+<ul class="src">
+<li>Adults 25 and over with a bachelor’s or higher, degree rate and population: American Community Survey 2024 (1-year where published, otherwise 5-year), through Census Reporter city and county profiles. County rates: Los Angeles County 37.2%, Orange County 44.7%. Nearby cities are compared with their own county.</li>
+<li>Nearby cities are outside the CSUDH service area and are not part of the 238,220 used in the main site’s demand funnel.</li>
+<li>Distance rings are straight-line miles from the CSUDH campus. MBA campus markers: CSU Fullerton (GeoNames), USC and UCLA (latitude.to) at published coordinates; CSU Long Beach, Cal State LA and LMU at approximate campus locations; the schools’ MBA degree counts are on the main site.</li>
+<li>City limits: California City Boundaries and Identifiers (California Department of Technology, using CDTFA boundaries updated February 2025), simplified to about 120 to 200 meters. Coastline traced from the city limits, approximate east of Seal Beach.</li>
+<li>Campus cards: total and graduate enrollment from IPEDS College Navigator (fall 2024; CSULB fall 2023, the newest copy we could open), Cal State LA Facts Vol. 66 and 67, and the LMU Facts and Figures page. MBA figures from USC Marshall and UCLA Anderson class profiles, Cal State LA Facts, CSUF Data of the Month 2024-25 and the LA Business Journal MBA Guide 2025 (school-reported). Business master’s degrees awarded in 2023-24 from IPEDS. Tuition from each school’s tuition page. Links are in the main site’s source list.</li>
+</ul></details>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script>
+const BND={"Carson":"M465 285L468 335L527 335L523 353L515 353L511 364L506 364L507 385L488 388L484 376L480 388L489 431L477 465L461 446L418 448L422 435L405 436L405 449L359 453L354 441L362 301L370 297L368 242L420 241L421 245L411 255L437 250L438 280Z","Compton":"M566 194L560 194L561 199L565 200L561 200L561 220L576 217L578 225L581 225L576 232L572 232L571 225L566 225L564 251L520 251L522 267L528 268L528 278L525 271L506 271L507 280L486 284L484 296L476 296L473 287L465 284L438 280L437 250L411 255L421 245L420 241L412 242L412 231L416 230L414 218L430 217L430 213L427 200L408 201L408 194L412 194L412 176L426 176L426 165L458 164L460 175L464 175L464 193L492 187L489 159L481 159L479 153L498 152L504 177L510 176L526 182L527 177L542 182L539 191L545 191L550 179L552 181L548 191L566 190ZM553 193L551 200L551 194L538 191L538 197L543 197L539 202L544 235L561 232L560 206L554 206L552 211L559 197ZM432 200L445 199L445 191L426 193L428 200ZM538 235L538 239L535 235L527 236L530 251L545 251L543 235Z","El Segundo":"M120 133L168 133L168 159L172 159L172 166L176 167L168 167L168 202L87 202L83 193L74 195L68 182L64 182L61 167L77 167L77 159L68 154L63 133Z","Gardena":"M301 167L349 167L349 290L335 290L343 287L343 278L333 278L332 290L312 290L312 272L303 272L303 238L276 248L276 167Z","Hawthorne":"M236 129L240 133L255 133L253 141L260 146L276 145L277 137L285 137L285 134L303 134L303 151L294 155L294 165L301 163L301 167L276 167L276 176L258 177L260 185L276 185L276 202L266 213L258 211L258 220L243 220L243 223L239 223L240 201L210 201L210 206L203 203L203 214L188 214L194 220L168 220L168 167L186 167L187 201L203 201L203 167L188 167L195 164L189 133L202 133L203 129L215 124Z","Hermosa Beach":"M114 261L132 262L132 272L141 272L152 292L155 311L123 322L103 262Z","Inglewood":"M181 10L181 15L176 15L172 9ZM295 98L294 134L285 134L285 137L277 137L276 145L263 146L255 145L255 133L236 130L239 105L217 106L217 100L201 99L193 100L188 106L186 81L167 81L169 64L182 55L179 45L186 44L186 11L257 11L258 33L263 33L263 46L276 45L276 37L295 37Z","Lawndale":"M240 223L240 262L218 272L204 272L203 220L194 220L188 214L203 214L203 203L210 206L210 201L240 201Z","Lomita":"M312 442L310 490L318 507L306 502L303 503L304 506L293 507L300 499L292 491L297 487L272 477L272 473L276 475L273 470L273 445L277 445L277 439L273 439L273 430L307 429L307 442Z","Lynwood":"M587 134L577 189L569 196L566 190L548 191L552 181L550 179L545 191L539 191L542 182L527 177L526 182L510 176L504 177L498 152L479 153L476 137L486 136L483 118L479 117L478 104L482 104L483 111L491 112L490 116L510 118L504 99L512 99L510 111L517 111L516 118L577 124L575 134Z","Manhattan Beach":"M86 201L168 202L165 272L132 272L132 262L103 262L74 195L83 193Z","Palos Verdes Estates":"M136 436L203 437L225 459L168 459L156 463L150 490L116 490L116 532L86 537L76 535L77 530L72 527L77 523L76 517L64 509L71 501L76 488L85 479L108 469L106 454L113 447Z","Rancho Palos Verdes":"M170 459L191 461L179 482L196 483L199 496L197 500L204 511L197 520L177 511L175 503L186 491L179 484L176 501L156 507L163 520L151 523L138 541L147 550L167 544L164 521L174 514L185 523L197 523L193 538L197 544L216 553L220 565L212 574L216 581L221 577L234 585L238 579L248 584L252 573L269 563L265 554L268 543L258 541L251 527L262 525L266 520L268 523L265 526L282 523L286 531L293 531L293 507L312 503L307 536L312 537L312 542L327 542L329 549L312 549L311 574L293 574L290 587L293 599L289 601L293 603L293 610L288 616L272 616L263 634L242 625L224 622L202 598L194 596L186 601L181 595L175 598L174 592L164 586L153 586L127 601L117 595L116 590L99 589L95 567L91 563L95 559L89 556L87 544L83 543L86 537L116 532L116 490L150 490L156 463Z","Redondo Beach":"M203 220L204 272L222 268L222 290L208 290L211 297L220 307L174 307L175 313L168 315L179 381L176 381L176 410L154 401L150 411L141 411L141 373L139 370L142 370L143 359L140 347L135 346L142 349L127 337L135 339L132 331L125 331L125 334L123 331L129 329L128 325L120 331L124 341L133 349L124 343L119 329L123 322L155 311L152 292L141 272L165 272L168 220Z","Torrance":"M303 266L303 272L312 272L312 442L307 442L307 429L273 430L273 439L277 439L277 445L273 445L273 470L276 475L272 473L272 477L283 481L283 489L269 487L272 481L266 481L262 494L203 437L135 436L141 411L150 411L154 401L176 410L176 381L179 381L168 315L175 313L174 307L219 307L208 290L222 290L222 269L303 238Z","Long Beach":"M696 560L689 560L690 557ZM698 560L694 555L701 555ZM694 544L705 545L719 560L697 561L701 555L692 557L686 551ZM580 543L582 545L575 547ZM488 525L501 559L491 561L487 550L446 565L453 583L474 586L503 580L473 590L449 584L437 553L454 547L445 535ZM578 242L586 242L586 250L640 250L640 281L650 281L650 302L629 303L632 316L606 316L607 334L613 334L613 380L607 380L607 399L613 399L614 381L631 387L631 381L641 376L643 369L659 369L659 334L695 334L695 369L785 371L785 387L813 389L812 394L823 389L823 400L803 411L778 440L754 496L753 511L763 532L764 547L720 574L705 599L717 578L715 568L717 572L722 567L719 565L730 562L706 542L710 538L718 547L712 538L722 531L719 529L710 537L695 525L709 537L704 539L690 524L685 525L700 542L688 543L682 557L713 577L701 598L709 579L648 549L587 535L579 537L579 542L575 535L558 544L565 550L574 548L565 551L555 543L559 539L549 537L546 541L553 543L544 542L526 526L528 536L544 554L565 560L560 568L567 592L576 591L576 595L575 591L552 595L551 599L577 603L569 603L569 608L552 608L529 595L555 584L546 581L544 571L540 581L526 580L525 565L512 573L526 590L507 575L511 563L510 536L506 537L505 549L497 527L523 513L499 521L496 517L518 502L453 526L497 489L482 471L492 437L488 388L507 385L506 364L511 364L515 353L523 353L526 331L537 302L532 301L520 251L564 251L566 242ZM591 401L571 403L571 436L577 436L577 446L611 471L644 471L634 463L634 455L624 455L640 454L640 436L624 442L624 423L588 418L588 436L580 436L580 419L597 410L597 403ZM557 560L564 562L559 559ZM731 387L731 374L713 379L713 387L725 387L725 381Z","Signal Hill":"M593 401L597 403L597 410L580 419L580 436L588 436L588 418L624 423L624 442L640 436L640 454L624 455L634 455L634 463L644 471L611 471L577 446L577 436L571 436L571 403Z","Lakewood":"M730 290L730 307L741 307L749 337L775 337L775 328L785 328L785 337L832 337L827 355L832 355L832 363L828 367L812 369L815 356L791 355L786 371L695 369L695 334L659 334L659 369L643 369L641 376L631 381L631 387L614 381L613 399L607 399L607 380L613 380L613 334L607 334L606 316L632 316L629 303L650 302L650 281L717 281L717 290Z","Bellflower":"M726 183L733 273L730 273L730 290L717 290L717 281L640 281L640 255L649 255L649 232L658 232L659 182Z","Paramount":"M589 164L603 172L594 178L605 178L606 173L624 183L630 166L645 175L636 189L658 201L658 232L649 232L649 255L640 255L640 250L586 250L586 242L564 242L566 225L571 225L576 232L581 225L576 217L564 220L564 199L579 185L584 161Z","South Gate":"M514 53L554 59L570 74L581 75L582 68L586 69L595 71L594 76L630 85L610 115L618 139L614 143L607 139L601 151L630 166L624 183L606 173L605 178L594 178L603 172L589 164L593 134L575 134L577 124L516 118L517 111L510 111L512 99L504 99L510 118L483 111L474 61L491 65L487 47Z","Downey":"M761 86L750 103L767 131L735 128L723 154L726 183L659 182L658 201L636 189L645 175L601 151L607 139L614 143L619 137L612 128L610 115L630 85L626 82L665 55L678 38L702 32L725 59Z","Norwalk":"M840 237L803 241L804 254L757 254L757 237L731 238L730 191L723 154L735 128L766 130L771 136L784 127L784 131L804 130L804 140L822 135L822 166L829 166L849 183L844 201L863 201L863 209L868 209L868 219L858 223L822 201L822 218L840 219Z","Cerritos":"M895 249L896 289L877 289L877 297L868 297L868 307L860 307L860 319L850 319L850 327L842 327L842 337L785 337L785 328L775 328L775 337L749 337L741 307L730 307L730 273L733 273L730 238L757 237L757 259L772 254L772 263L766 263L766 301L775 302L775 313L785 313L785 302L799 313L804 310L809 319L812 319L812 307L808 307L809 280L804 279L809 279L809 272L789 272L790 263L799 263L799 254L804 254L803 241L875 236Z","Artesia":"M772 254L799 254L799 263L790 263L789 272L809 272L809 279L804 280L809 280L808 307L812 307L812 319L804 316L804 310L799 313L785 302L785 313L775 313L775 302L766 301L766 263L772 263Z","Hawaiian Gardens":"M828 367L823 371L823 389L817 394L785 387L784 375L791 355L815 356L812 369Z","La Palma":"M896 289L896 305L887 305L887 319L877 319L878 325L896 325L896 340L877 346L882 353L869 353L869 362L851 353L832 337L842 337L842 327L850 327L850 319L860 319L860 307L868 307L868 297L877 297L877 289Z","Buena Park":"M991 309L986 309L986 317L996 317L996 334L1000 334L996 339L996 352L985 352L984 361L950 362L950 365L932 370L919 388L919 393L926 388L932 395L922 399L925 406L919 406L919 423L897 423L897 406L915 406L915 386L919 383L915 383L914 373L909 370L888 370L887 356L878 350L887 346L887 340L896 340L896 325L878 325L877 319L887 319L887 305L896 305L895 271L931 271L931 253L949 253L949 236L968 236L977 218L1004 218L1004 269L986 266L986 271L986 279L993 279L993 287L986 289L986 303L996 303L996 292L1004 292L1004 304L986 305Z","Cypress":"M882 353L887 356L888 370L909 370L914 373L915 383L919 383L915 386L915 406L897 406L897 423L932 423L932 431L918 431L932 437L932 466L878 466L878 460L887 458L887 446L878 446L878 440L842 440L842 422L824 422L823 371L832 363L832 337L869 362L869 353Z","Fullerton":"M1112 148L1117 165L1131 165L1131 187L1138 190L1193 190L1194 183L1190 188L1187 182L1212 182L1212 190L1222 182L1238 185L1239 194L1220 199L1220 212L1211 215L1212 230L1219 226L1235 232L1231 248L1218 245L1216 254L1211 253L1198 304L1185 304L1185 308L1158 317L1149 317L1149 296L1122 296L1123 316L1022 317L1008 311L1004 317L986 307L1004 304L1004 292L996 292L996 303L986 303L986 289L993 287L993 279L986 279L986 271L986 266L1004 269L1004 218L985 218L985 200L1004 200L1004 191L1059 191L1063 185L1076 187L1076 175L1095 172L1100 181L1100 170L1095 170L1095 148Z"};
+const NBD=[["Culver City","M179 -62L154 -63L142 -37L160 -34L152 -17L158 -14L148 -7L167 -15L151 22L128 10L134 5L125 -4L120 -1L107 -14L123 -37L117 -41L111 -31L93 -41L83 -27L59 -25L59 -8L46 -22L25 -10L22 -17L64 -37L69 -28L81 -29L86 -34L80 -44L87 -49L78 -58L150 -104L187 -117L181 -105L173 -101L169 -85L162 -83L179 -77Z",128.5,-48.1],["Anaheim","M1614 278L1633 281L1634 298L1615 298L1620 309L1611 311L1602 297L1609 316L1596 321L1584 313L1574 358L1580 364L1567 383L1552 364L1548 382L1537 375L1522 338L1481 385L1452 381L1448 365L1420 374L1368 353L1325 357L1324 367L1299 353L1307 346L1295 334L1260 337L1237 365L1203 464L1173 457L1182 466L1132 473L1127 457L1104 451L1078 465L1077 451L1086 448L1077 440L1032 440L1040 430L1039 406L1031 405L1040 377L1031 377L1033 389L1023 381L1023 422L997 423L1005 409L919 423L922 399L932 395L919 393L928 374L996 352L1000 334L986 309L1004 317L1123 316L1122 296L1149 296L1149 317L1198 304L1194 319L1228 309L1225 298L1243 295L1232 293L1235 283L1294 284L1294 293L1322 301L1333 298L1335 279L1363 269L1400 297L1437 272L1484 257L1477 268L1487 278L1526 286L1550 289L1584 272Z",1253.0,353.5],["Bell Gardens","M608 16L686 37L626 82L601 77Z",632.7,48.3],["Brea","M1407 95L1424 113L1407 112L1407 139L1352 153L1352 164L1298 163L1292 170L1303 175L1276 194L1222 182L1212 190L1212 182L1138 190L1131 187L1131 165L1112 157L1122 139L1104 135L1122 130L1123 93L1152 98L1155 113L1184 121L1191 107L1221 122L1277 122L1285 134L1304 131L1312 158L1334 158L1343 129L1368 129L1370 95Z",1237.4,145.9],["Garden Grove","M1032 440L1077 440L1086 448L1077 451L1078 465L1113 449L1127 457L1132 473L1150 465L1168 473L1175 521L1157 513L1149 560L1139 543L1084 544L1072 609L1068 561L1039 562L1031 579L1037 562L1031 544L995 544L995 527L976 527L967 509L866 509L869 466L932 466L932 448L952 449L952 466L970 481L957 477L958 508L979 511L977 485L982 490L992 475L983 475L988 457L979 458L978 445L1010 434Z",1038.8,496.8],["La Habra","M1103 97L1124 104L1122 130L1104 130L1122 148L1095 148L1100 181L1095 172L1059 191L1004 191L1004 97Z",1055.7,139.8],["La Mirada","M1004 165L1004 200L985 200L985 218L968 218L968 236L949 236L949 253L931 253L931 271L895 271L895 201L876 196L879 166L924 166L907 149L944 139L948 152L967 148L973 165Z",936.2,200.7],["Los Alamitos","M878 466L869 466L869 493L815 491L805 483L805 440L787 440L769 483L762 481L778 440L823 400L824 422L842 422L842 440L887 446Z",829.8,455.6],["Pico Rivera","M871 -94L820 -56L832 -52L812 -35L771 43L774 63L761 86L699 28L776 -79L845 -85L857 -104Z",770.2,-10.6],["Placentia","M1283 183L1288 199L1276 197L1279 235L1292 231L1293 242L1306 242L1306 255L1285 255L1299 255L1312 275L1337 274L1333 298L1312 301L1294 284L1235 283L1232 293L1243 295L1225 298L1228 309L1194 319L1211 253L1231 248L1235 232L1212 230L1220 199L1239 189L1276 194Z",1256.6,252.8],["Santa Fe Springs","M841 44L845 71L856 74L844 88L861 93L847 101L867 111L853 122L858 146L855 131L841 135L841 166L879 166L876 196L895 201L895 249L875 236L840 237L840 219L822 218L822 201L858 223L868 209L844 201L849 183L822 166L822 135L804 140L804 130L779 127L771 136L750 103L774 64L770 46L809 63L818 39L802 39L800 28Z",825.6,127.8],["Seal Beach","M805 477L815 491L869 493L869 615L809 615L796 626L784 619L791 631L766 613L769 601L718 583L714 592L720 574L764 547L753 511L762 481L775 506L790 507L804 500L797 481Z",808.9,556.1],["Stanton","M1013 422L1006 429L1023 431L1004 440L997 431L1002 440L978 445L975 475L992 475L982 490L977 485L979 511L958 508L957 477L970 481L952 466L952 449L932 449L932 437L918 431L965 410L1005 409L997 423Z",968.8,446.6],["Westminster","M1068 609L1013 615L1013 639L978 632L996 614L978 614L968 602L975 589L941 597L941 580L922 580L922 565L904 554L886 553L867 568L867 509L967 509L976 527L995 527L995 544L1031 544L1037 562L1031 579L1039 562L1068 561Z",970.6,563.2],["Whittier","M1004 27L1004 51L990 51L995 68L970 87L1028 91L1004 97L1004 140L976 130L953 136L949 116L880 79L852 79L856 74L839 59L847 17L804 -16L826 -46L860 -35L896 -43L896 -9L969 9L968 27Z",914.4,43.2]];
+const LAC="M445 535L454 547L437 553L462 621L432 631L444 650L420 646L413 629L419 617L454 607L441 571L434 565L427 578L438 573L429 586L433 597L446 593L448 601L404 613L407 604L400 605L402 595L392 599L399 605L397 616L403 614L404 633L399 634L393 602L388 609L383 590L419 544ZM413 529L412 527L413 527ZM-36 -825L84 -825L80 -814L93 -812L95 -825L113 -825L113 -806L130 -796L121 -793L121 -777L112 -772L112 -754L121 -754L116 -737L101 -734L111 -719L120 -721L129 -746L149 -751L159 -746L160 -737L150 -733L152 -717L180 -712L178 -719L186 -719L182 -711L191 -706L218 -703L224 -703L224 -711L275 -711L275 -719L332 -719L332 -737L359 -736L358 -701L385 -701L386 -710L459 -709L459 -674L422 -674L422 -639L401 -635L400 -566L253 -565L259 -550L248 -539L248 -529L200 -530L202 -515L186 -515L186 -505L204 -500L218 -429L213 -429L213 -421L221 -421L238 -375L267 -389L285 -406L304 -403L311 -421L349 -406L372 -409L382 -400L409 -339L426 -319L433 -323L428 -332L465 -337L463 -356L481 -358L480 -385L485 -393L516 -383L543 -397L543 -391L572 -391L571 -382L580 -371L569 -367L568 -353L581 -337L588 -337L587 -328L601 -338L610 -334L604 -316L585 -298L585 -269L632 -269L621 -257L621 -213L611 -183L555 -182L557 -64L456 -69L460 -8L422 -8L428 104L437 104L440 76L468 79L468 91L480 91L482 104L478 104L476 137L427 136L428 152L369 152L370 297L351 307L351 317L361 317L360 335L333 335L333 453L405 449L405 436L422 435L418 448L461 446L477 465L489 431L480 388L484 376L492 417L482 471L497 489L452 527L435 532L433 526L440 530L437 514L453 501L436 511L415 541L414 527L408 529L412 544L399 560L404 535L394 545L395 557L389 556L385 550L393 526L378 529L376 521L382 541L373 551L352 555L378 551L386 566L376 569L383 574L375 591L385 617L376 611L392 638L380 625L387 650L380 650L380 634L373 627L364 629L373 644L370 649L376 649L366 646L361 655L397 677L432 667L399 679L366 665L343 676L335 664L295 653L263 634L272 616L293 610L293 574L311 574L312 549L329 549L327 542L307 536L312 507L318 507L310 490L311 290L332 290L333 278L343 278L343 287L335 290L351 287L349 64L330 64L326 98L312 106L312 116L303 116L303 98L295 98L295 37L263 46L257 11L186 11L182 55L169 64L167 81L186 81L189 137L63 133L77 167L61 167L17 74L5 58L-3 62L4 58L-6 57L-2 51L-6 38L-52 -21L33 -73L13 -100L-37 -145L-52 -133L-73 -154L-100 -129L-102 -112L-122 -93L-178 -125L-202 -123L-224 -133L-230 -146L-231 -200L-291 -212L-220 -345L-324 -392L-353 -387L-373 -411L-379 -410L-375 -415L-387 -422L-387 -430L-406 -430L-406 -440L-414 -440L-414 -458L-434 -458L-434 -493L-412 -489L-410 -506L-434 -501L-434 -536L-424 -536L-424 -544L-404 -544L-402 -553L-414 -553L-414 -569L-396 -578L-391 -604L-355 -605L-360 -605L-362 -680L-354 -688L-307 -700L-284 -692L-274 -711L-266 -760L-235 -749L-227 -740L-210 -751L-197 -745L-170 -751L-182 -795L-156 -788L-93 -843L-70 -827ZM36 -745L7 -717L32 -689L49 -704L55 -700L90 -739L85 -745L78 -740L56 -764ZM208 -376L202 -367L213 -367L213 -357L229 -349L242 -364L238 -375ZM87 -296L87 -285L102 -285L94 -302L87 -303ZM135 -303L121 -293L121 -259L112 -265L112 -277L106 -277L98 -255L76 -260L76 -250L67 -250L67 -232L75 -232L74 -214L111 -159L111 -170L158 -170L158 -184L170 -184L170 -176L180 -182L173 -201L143 -206L143 -217L171 -217L175 -230L185 -225L185 -232L171 -232L171 -245L180 -250L180 -238L193 -247L241 -247L241 -260L203 -260L203 -266L190 -268L163 -254L132 -251L130 -263L140 -271L143 -295L142 -303ZM210 -214L212 -214L212 -215ZM21 -176L9 -193L-1 -190L9 -178L0 -172L-13 -194L-20 -191L-18 -179L6 -147L23 -152L21 -161L28 -166ZM168 -109L78 -58L87 -49L80 -44L86 -34L82 -31L69 -28L64 -37L22 -17L25 -11L46 -22L59 -8L59 -25L83 -27L93 -41L111 -31L117 -41L123 -37L107 -14L120 -1L125 -4L134 5L128 10L152 23L181 22L181 8L222 8L222 -8L253 -5L253 -25L266 -25L257 -52L224 -44L212 -26L211 -55L196 -46L193 -70L180 -71L179 -62L179 -77L162 -82L169 -85L173 -101L181 -105L187 -117ZM54 23L37 7L9 -1L-9 13L16 53L56 27ZM95 3L97 14L104 11ZM336 333L337 308L333 308ZM332 583L327 592L312 587L312 596L337 596L337 583Z";
+const SEAP="-400,-60 16,-60 6,-54 -4,-48 -13,-42 -23,-36 -33,-30 -43,-24 -44,-18 -40,-12 -35,-6 -30,0 -26,6 -21,12 -16,18 -12,24 -7,30 -2,36 0,42 2,48 1,54 5,60 16,66 21,72 24,78 27,84 30,90 33,96 35,102 38,108 41,114 44,120 47,126 50,132 53,138 55,144 58,150 61,156 64,162 66,168 68,174 69,180 75,186 78,192 81,198 83,204 86,210 88,216 91,222 94,228 96,234 99,240 101,246 104,252 106,258 109,264 111,270 113,276 115,282 117,288 119,294 121,300 123,306 125,312 127,318 127,324 125,330 127,336 129,342 137,348 147,354 148,360 147,366 146,372 146,378 146,384 146,390 146,396 146,402 146,408 145,414 144,420 142,426 141,432 136,438 123,444 114,450 111,456 112,462 113,468 100,474 88,480 82,486 79,492 77,498 73,504 71,510 80,516 82,522 80,528 81,534 89,540 92,546 93,552 99,558 98,564 101,570 102,576 103,582 104,588 103,584 109,585 115,585 121,593 127,596 133,592 139,589 145,585 151,582 157,581 163,581 169,584 175,593 181,591 187,595 193,591 199,592 205,597 211,603 217,610 223,616 229,618 235,619 241,620 247,622 253,625 259,628 265,630 271,634 277,638 283,641 289,645 295,648 301,650 307,651 313,653 319,655 325,656 331,658 337,663 343,671 349,668 355,665 361,662 367,661 373,663 379,666 385,668 391,671 397,673 403,672 409,670 415,668 421,666 427,664 433,643 439,644 445,622 451,620 457,618 463,583 469,584 475,584 481,582 487,580 493,578 499,576 511,574 517,578 523,583 529,590 535,594 541,597 547,600 553,603 559,603 565,603 571,598 673,557 679,559 685,562 691,565 697,568 703,589 709,586 715,576 721,568 727,564 733,561 739,557 760,760 -400,760";
+const SEA2="M700 900L700 571L706 592L712 582L718 579L724 581L730 583L736 586L742 588L748 590L754 592L760 594L766 609L772 614L778 618L784 622L790 627L796 622L802 616L808 611L814 611L820 611L826 611L832 611L838 611L844 611L850 611L856 611L862 611L868 611L868 900ZM868 640L1600 640L1600 900L868 900Z"; /* coast along Long Beach and Seal Beach; approximate farther east */
+const CEN={"Carson":[422.5,357.5],"Compton":[485.8,223.4],"El Segundo":[119.0,166.6],"Gardena":[316.1,220.1],"Hawthorne":[231.9,171.7],"Hermosa Beach":[129.9,290.5],"Inglewood":[239.4,71.5],"Lawndale":[220.6,234.6],"Lomita":[294.3,462.6],"Lynwood":[534.6,149.2],"Manhattan Beach":[128.6,231.9],"Palos Verdes Estates":[128.7,477.6],"Rancho Palos Verdes":[198.2,554.4],"Redondo Beach":[171.6,309.2],"Torrance":[244.5,364.2],"Long Beach":[623.7,429.9],"Signal Hill":[604.8,439.9],"Lakewood":[700.9,334.3],"Bellflower":[690.5,235.7],"Paramount":[611.2,212.5],"South Gate":[554.4,99.6],"Downey":[682.5,115.8],"Norwalk":[783.4,190.6],"Cerritos":[812.8,284.7],"Artesia":[787.3,284.6],"Hawaiian Gardens":[803.7,374.7],"La Palma":[870.1,326.7],"Buena Park":[945.6,309.4],"Cypress":[875.0,406.1],"Fullerton":[1105.2,245.3]};
+const CITY=[["Torrance",54818,54.7,"1-year"],["Redondo Beach",32673,67.0,"1-year"],["Inglewood",20857,27.0,"1-year"],["Rancho Palos Verdes",20735,70.5,"5-year"],["Carson",19400,29.7,"1-year"],["Manhattan Beach",18860,78.9,"5-year"],["Hawthorne",14260,25.2,"1-year"],["Gardena",12355,28.9,"5-year"],["Hermosa Beach",11140,76.0,"5-year"],["Lawndale",4294,20.6,"5-year"],["El Segundo",7725,62.7,"5-year"],["Palos Verdes Estates",7323,79.6,"5-year"],["Compton",5629,9.9,"1-year"],["Lomita",5108,36.0,"5-year"],["Lynwood",3043,7.3,"1-year"]];
+const LA_BA=[2582040,37.2];
+/* nearby cities east of the service area, outside it: [name, bachelor's+ adults, %, ACS 2024 release, county, population, margin on the count] */
+const EXT=[["Long Beach",117875,37.3,"1-year","LA",450917,6429],["Signal Hill",3177,37.2,"5-year","LA",11468,452],["Lakewood",19074,35.4,"1-year","LA",78488,2185],["Bellflower",12720,25.0,"1-year","LA",75720,2089],["Paramount",4937,14.9,"5-year","LA",52050,499],["South Gate",7052,11.1,"1-year","LA",90809,1532],["Downey",20866,27.8,"1-year","LA",109365,2599],["Norwalk",15911,22.8,"1-year","LA",98211,2224],["Cerritos",20710,58.0,"5-year","LA",47867,813],["Artesia",3651,32.4,"5-year","LA",15889,533],["Hawaiian Gardens",1508,16.8,"5-year","LA",13691,283],["La Palma",5872,52.9,"5-year","OC",15272,480],["Buena Park",19702,33.9,"1-year","OC",82597,2442],["Cypress",17545,50.7,"5-year","OC",49498,938],["Fullerton",40593,41.2,"1-year","OC",140051,3450]];
+const ABBR={"Torrance":"TOR","Redondo Beach":"RB","Inglewood":"ING","Rancho Palos Verdes":"RPV","Carson":"CAR","Manhattan Beach":"MB","Hawthorne":"HAW","Gardena":"GAR","Hermosa Beach":"HB","Lawndale":"LAW","El Segundo":"ES","Palos Verdes Estates":"PVE","Compton":"COM","Lomita":"LOM","Lynwood":"LYN","Long Beach":"LB","Signal Hill":"SH","Lakewood":"LKW","Bellflower":"BEL","Paramount":"PAR","South Gate":"SG","Downey":"DOW","Norwalk":"NOR","Cerritos":"CER","Artesia":"ART","Hawaiian Gardens":"HG","La Palma":"LP","Buena Park":"BP","Cypress":"CYP","Fullerton":"FUL"};
+/* campuses with MBA programs; CSU Fullerton (33.88301, -117.88610, GeoNames) and USC (34.0205, -118.2856) and UCLA (34.0700, -118.4398, latitude.to) checked; others approximate */
+const MBA=[["CSU Long Beach",33.783,-118.114],["CSU Fullerton",33.88301,-117.8861],["USC Marshall",34.0205,-118.2856],["UCLA Anderson",34.0700,-118.4398],["Cal State LA",34.067,-118.168],["LMU",33.970,-118.418]];
+const RATE={LA:37.2,OC:44.7},CNAME={LA:"LA County",OC:"Orange County"},CORE_T=238220,EXT_T=311193;
+
+const CPOP={Torrance:[139568,3684],"Redondo Beach":[68087,2895],Inglewood:[102765,2817],"Rancho Palos Verdes":[40864,1020],Carson:[91370,2624],"Manhattan Beach":[34210,1035],Hawthorne:[83629,2377],Gardena:[59422,767],"Hermosa Beach":[19063,787],Lawndale:[30781,522],"El Segundo":[16769,679],"Palos Verdes Estates":[12925,569],Compton:[91122,1353],Lomita:[20225,542],Lynwood:[63587,919]};
+CITY.forEach(c=>{c[4]="LA";c[5]=0});EXT.forEach(e=>{CPOP[e[0]]=[e[5],e[6]];CITY.push([e[0],e[1],e[2],e[3],e[4],1])});
+const CAMPUS_XY=[424.8,293.4];
+{
+const fmt=n=>Number(n).toLocaleString("en-US");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+const stage=$("stage"),pop=$("pop"),labels=$("labels");
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const CX=330,CZ=330;
+function rings(d){return d.split("Z").map(s=>s.trim()).filter(Boolean).map(s=>s.replace(/^M/,"").split("L").map(p=>{const a=p.trim().split(/\s+/).map(Number);return[a[0],a[1]]}))}
+function inside(pt,r){let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const[xi,yi]=r[i],[xj,yj]=r[j];if((yi>pt[1])!==(yj>pt[1])&&pt[0]<(xj-xi)*(pt[1]-yi)/(yj-yi)+xi)c=!c}return c}
+function area(r){let a=0;for(let i=0,j=r.length-1;i<r.length;j=i++)a+=(r[j][0]+r[i][0])*(r[j][1]-r[i][1]);return a/2}
+function shapes(d){
+ const rs=rings(d).filter(r=>r.length>2);const outer=[],holes=[];
+ rs.forEach((r,i)=>{const depth=rs.filter((o,j)=>j!==i&&Math.abs(area(o))>Math.abs(area(r))&&inside(r[0],o)).length;(depth%2?holes:outer).push(r)});
+ const toV=r=>{let p=r.map(([x,y])=>new THREE.Vector2(x-CX,-(y-CZ)));if(THREE.ShapeUtils.isClockWise(p))p=p.reverse();return p};
+ return outer.map(o=>{const s=new THREE.Shape(toV(o));holes.filter(h=>inside(h[0],o)).forEach(h=>s.holes.push(new THREE.Path(toV(h).reverse())));return s});
+}
+function flatMesh(d,color,y,thick){
+ const g=new THREE.ExtrudeGeometry(shapes(d),{depth:thick,bevelEnabled:false});g.rotateX(-Math.PI/2);
+ const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color}));m.position.y=y;m.receiveShadow=true;
+ const e=new THREE.LineSegments(new THREE.EdgesGeometry(g,30),new THREE.LineBasicMaterial({color:0x6f6b63}));m.add(e);
+ return m;
+}
+let renderer;
+try{renderer=new THREE.WebGLRenderer({antialias:true});}catch(err){$("fail").hidden=false;throw err}
+const COARSE=matchMedia("(pointer: coarse)").matches;
+renderer.setPixelRatio(Math.min(devicePixelRatio,COARSE?1.5:2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xdbe6ea);scene.fog=new THREE.Fog(0xdbe6ea,2600,4900);
+const camera=new THREE.PerspectiveCamera(40,1,1,5000);
+/* own camera controller: touch events (iPhone, iPad, Android), mouse and wheel */
+const controls={target:new THREE.Vector3(),minDistance:120,maxDistance:2100,maxPolarAngle:Math.PI*.47,autoRotate:false,autoRotateSpeed:.6,_l:[],
+ addEventListener(t,f){this._l.push(f)},fire(){this._l.forEach(f=>f())},
+ update(){const off=camera.position.clone().sub(this.target),sp=new THREE.Spherical().setFromVector3(off);if(this.autoRotate)sp.theta+=.004*this.autoRotateSpeed;sp.phi=Math.max(.05,Math.min(this.maxPolarAngle,sp.phi));sp.radius=Math.max(this.minDistance,Math.min(this.maxDistance,sp.radius));camera.position.copy(this.target).add(new THREE.Vector3().setFromSpherical(sp));camera.lookAt(this.target)}};
+scene.add(new THREE.HemisphereLight(0xffffff,0xb9b2a0,.6));
+const sun=new THREE.DirectionalLight(0xffffff,.5);sun.position.set(-260,520,320);sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-480,right:1000,top:460,bottom:-460,near:10,far:1800});sun.shadow.mapSize.set(COARSE?1024:2048,COARSE?1024:2048);sun.shadow.bias=-.0005;scene.add(sun);
+/* ground: unincorporated land, sea, Los Angeles, other cities */
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(14000,14000),new THREE.MeshLambertMaterial({color:0xe2d8c0}));ground.rotation.x=-Math.PI/2;ground.position.y=-1;ground.receiveShadow=true;scene.add(ground);
+const seaPts=SEAP.trim().split(/\s+/).map(p=>p.split(",").map(Number));
+const seaD="M"+seaPts.map(p=>p.join(" ")).join("L")+"ZM370 528L460 528L460 500L640 500L640 760L370 760Z"+SEA2+"M-6000 -380L-1250 -225L-709 -33L-500 -105L-147 -129L-64 -57L16 -60L-400 -60L-400 900L-6000 900ZM-6000 740L1600 740L1600 900L2200 1250L6000 1600L6000 7000L-6000 7000Z";
+const seaG=new THREE.ShapeGeometry(rings(seaD).map(r=>new THREE.Shape(r.map(([x,y])=>new THREE.Vector2(x-CX,-(y-CZ))))));seaG.rotateX(-Math.PI/2);
+const sea=new THREE.Mesh(seaG,new THREE.MeshLambertMaterial({color:0x9fc9e2}));sea.position.y=-.5;sea.receiveShadow=true;scene.add(sea);
+scene.add(flatMesh(LAC,0xc9c6bc,0,1.2));
+NBD.forEach(n=>scene.add(flatMesh(n[1],0xebe5d6,0,1.2)));
+/* service-area city blocks */
+const mx=Math.max(...CITY.map(c=>c[1]));
+const H={count:c=>8+c[1]/mx*150,rate:c=>8+c[2]/80*150,flat:()=>2};
+let mode="count",names="full";
+const BANDS=[[20,0xd98c00,"Under 20%"],[35,0xf0c45a,"20% to 35%"],[50,0x8fcdb0,"35% to 50%"],[101,0x2e8b6e,"50% or more"]];
+const band=p=>BANDS.find(b=>p<b[0]);
+function colorFor(c,m){const below=c[2]<RATE[c[4]],ext=!!c[5];
+ if(m==="flatRate"){const k=new THREE.Color(band(c[2])[1]);return ext?k.lerp(new THREE.Color(0xffffff),.3):k}
+ if(m==="flatArea"||m==="rings")return new THREE.Color(ext?0xc8bfae:0xd77a9b);
+ return new THREE.Color(ext?(below?0xf3dc96:0xa9d5c1):(below?0xe0a800:0x2e8b6e))}
+const blocks=CITY.map((c,i)=>{
+ const below=c[2]<RATE[c[4]],ext=!!c[5];
+ const g=new THREE.ExtrudeGeometry(shapes(BND[c[0]]),{depth:1,bevelEnabled:false});g.rotateX(-Math.PI/2);
+ const mat=new THREE.MeshLambertMaterial({color:colorFor(c,"count")});
+ const m=new THREE.Mesh(g,mat);m.castShadow=true;m.receiveShadow=true;m.userData={i,below,ext,base:mat.color.clone()};
+ const e=new THREE.LineSegments(new THREE.EdgesGeometry(g,30),new THREE.LineBasicMaterial({color:ext?(below?0xb39432:0x5f9e88):(below?0x8a6a00:0x1d5c48)}));m.add(e);
+ m.scale.y=H[mode](c);scene.add(m);return m});
+/* campus cards: enrollment and MBA figures (each line names its source and year) */
+const CAMP={
+"CSUDH":{n:"Cal State Dominguez Hills",e:[["Total students","15,182"],["Undergraduate","12,632"],["Graduate","2,550"]],ey:"Fall 2024, IPEDS",
+ m:[["MBA program","None now; the former MBA closed"],["Former MBA fall enrollment","35 to 42 (2011 to 2018, to confirm)"],["Business master’s awarded, 2023-24","0"]],t:[["CSU graduate tuition, 2026-27","$8,548 a year"]],
+ s:"IPEDS College Navigator; CSUDH memo on the former MBA (may be a draft); CSU tuition schedule."},
+"CSU Long Beach":{n:"Cal State Long Beach",e:[["Total students","40,278"],["Undergraduate","34,243"],["Graduate","6,035"]],ey:"Fall 2023, IPEDS (the campus reports 42,355 students in fall 2025)",
+ m:[["MBA enrollment","Not published"],["Business master’s awarded, 2023-24","282"]],t:[["Evening MBA, whole program","about $35,000 to $40,000"]],
+ s:"IPEDS College Navigator; CSULB news, August 2025; CSULB evening MBA cost page."},
+"CSU Fullerton":{n:"Cal State Fullerton",e:[["Total students","43,662"],["Undergraduate","38,760"],["Graduate","4,902"]],ey:"Fall 2024, IPEDS",
+ m:[["MBA enrollment","Not published"],["MBAs awarded, 2024-25","108"],["Business master’s awarded, 2023-24","152"]],t:[],
+ s:"IPEDS College Navigator; CSUF Data of the Month 2024-25."},
+"Cal State LA":{n:"Cal State LA",e:[["Total students","21,708"],["Undergraduate","18,310"],["Graduate","3,398"]],ey:"Fall 2025, Cal State LA Facts Vol. 67",
+ m:[["MBA enrollment, fall 2025","207"],["MBA enrollment, fall 2024","193"],["Business master’s awarded, 2023-24","131"]],t:[],
+ s:"Cal State LA Facts Vol. 66 and 67; IPEDS College Navigator."},
+"USC Marshall":{n:"USC Marshall School of Business",e:[["Total students (all of USC)","46,566"],["Undergraduate","20,630"],["Graduate","25,936"]],ey:"Fall 2024, IPEDS",
+ m:[["Entering full-time MBA class, fall 2025","176"],["Entering part-time MBA class, 2026","88"],["Business master’s awarded, 2023-24","950 (173 general, 777 management science)"]],t:[["Full-time MBA, first year","$86,295"],["Part-time MBA, whole program","about $186,121"]],
+ s:"IPEDS College Navigator; USC Marshall full-time and part-time MBA class profiles and tuition pages."},
+"UCLA Anderson":{n:"UCLA Anderson School of Management",e:[["Total students (all of UCLA)","47,335"],["Undergraduate","33,475"],["Graduate","13,860"]],ey:"Fall 2024, IPEDS",
+ m:[["Entering full-time MBA class (Class of 2028)","287"],["Entering Fully Employed MBA class (Class of 2029)","240"],["Business master’s awarded, 2023-24","762 (25 general, 737 management science)"]],t:[["Full-time MBA, per year","$82,734"],["Fully Employed MBA, whole program","about $160,946"]],
+ s:"IPEDS College Navigator; UCLA Anderson full-time and Fully Employed MBA class profiles and financing pages."},
+"LMU":{n:"Loyola Marymount University",e:[["Total students","9,895"],["Undergraduate","7,020"],["Graduate","1,776"],["Law school","1,099"]],ey:"LMU Facts and Figures page (term not stated)",
+ m:[["MBA and MS enrollment together","200 (school-reported, 2025)"],["MBA alone","Not published"],["Business master’s awarded, 2023-24","76 (17 business administration, 59 general business)"]],t:[["MBA, whole program (36 to 42 units)","$68,472 to $79,884"]],
+ s:"LMU Facts and Figures; LA Business Journal MBA Guide 2025 (advertising section, school-reported); IPEDS College Navigator; LMU tuition page."}};
+/* campus marker */
+const cam=new THREE.Group();
+const pin=new THREE.Mesh(new THREE.ConeGeometry(6,22,4),new THREE.MeshLambertMaterial({color:0x860038}));pin.rotation.x=Math.PI;pin.position.y=11;cam.add(pin);
+const head=new THREE.Mesh(new THREE.SphereGeometry(7,20,14),new THREE.MeshLambertMaterial({color:0x860038}));head.position.y=26;cam.add(head);
+cam.position.set(CAMPUS_XY[0]-CX,0,CAMPUS_XY[1]-CZ);cam.traverse(o=>{o.castShadow=true;o.userData.campus="CSUDH"});scene.add(cam);
+/* labels */
+const labs=[];let layer=null;
+function addLab(text,cls,x,z,yfn){const el=document.createElement("div");el.className="lb "+cls;el.textContent=text;labels.append(el);labs.push({el,x,z,yfn,ext:false})}
+CITY.forEach((c,i)=>{addLab(c[0],c[5]?"ex":"",CEN[c[0]][0]-CX,CEN[c[0]][1]-CZ,()=>blocks[i].scale.y+3);Object.assign(labs[labs.length-1],{ext:!!c[5],city:c[0]})});
+NBD.filter(n=>n[0]!=="Culver City").forEach(n=>{addLab(n[0],"sm",n[2]-CX,n[3]-CZ,()=>3);labs[labs.length-1].ctx=true});
+addLab("City of Los Angeles","sm",128-CX,56-CZ,()=>3);labs[labs.length-1].ctx=true;addLab("Los Angeles (San Pedro)","sm",350-CX,600-CZ,()=>3);labs[labs.length-1].ctx=true;
+addLab("CSUDH","cs",CAMPUS_XY[0]-CX,CAMPUS_XY[1]-CZ,()=>38);Object.assign(labs[labs.length-1],{keep:true,campus:"CSUDH"});
+/* distance rings (5, 10, 15, 20 miles) and other MBA campuses, shown in the "miles" view */
+const ringG=new THREE.Group();ringG.visible=false;scene.add(ringG);
+const MX=2080/(69.17*Math.cos(33.86*Math.PI/180)),MZ=2400/69.17; /* map units per mile */
+[5,10,15,20].forEach(mi=>{const pts=[];for(let a=0;a<=96;a++){const t=a/96*Math.PI*2;pts.push(new THREE.Vector3(CAMPUS_XY[0]-CX+Math.cos(t)*mi*MX,3.5,CAMPUS_XY[1]-CZ+Math.sin(t)*mi*MZ))}
+ ringG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineDashedMaterial({color:0x860038,dashSize:8,gapSize:6})).computeLineDistances());
+ addLab(mi+" mi","ring",CAMPUS_XY[0]-CX,CAMPUS_XY[1]-CZ-mi*MZ,()=>4);Object.assign(labs[labs.length-1],{ring:true,keep:true})});
+MBA.forEach(([nm,la,lo])=>{const x=40+(lo+118.44)*2080-CX,z=15+(33.98-la)*2400-CZ;const g=new THREE.Mesh(new THREE.CylinderGeometry(9,9,26,8),new THREE.MeshLambertMaterial({color:0x5b2a86}));g.position.set(x,13,z);g.userData.campus=nm;ringG.add(g);
+ addLab(nm,"mba",x,z,()=>30);Object.assign(labs[labs.length-1],{ring:true,keep:true,campus:nm})});
+const legEl=$("leg"),sw=(c,t)=>`<span><i style="background:#${new THREE.Color(c).getHexString()}"></i>${t}</span>`;
+function drawLegend(){let h="";
+ if(layer==="near"){legEl.innerHTML=sw(0x860038,"CSUDH would be the closest MBA campus")+sw(0xd9d4c8,"Another MBA campus is closer")+`<span><i style="background:#5b2a86"></i>Campus with an MBA program</span>`;return}
+ if(layer==="ba")h=`<span>Circle size: adults 25+ with a bachelor’s or higher</span>`;
+ if(mode==="flatRate")h=BANDS.map(b=>sw(b[1],b[2])).join("")+`<span>Share of adults 25+ with a bachelor’s or higher; lighter = nearby city</span>`;
+ else if(mode==="flatArea"||mode==="rings")h=sw(0xd77a9b,"CSUDH service area")+sw(0xc8bfae,"Nearby city, outside the service area")+(mode==="rings"?`<span><i style="background:#5b2a86"></i>Campus with an MBA program</span><span>Dashed rings: 5 to 20 miles from CSUDH</span>`:"");
+ else h=sw(0xe0a800,"Below the county degree rate")+sw(0x2e8b6e,"At or above it")+sw(0xf3dc96,"Nearby city, below")+sw(0xa9d5c1,"Nearby city, at or above");
+ legEl.innerHTML=h+(layer==="ba"?sw(0x860038,"Circle: service-area city")+sw(0x8a8170,"Circle: nearby city"):"")+sw(0xebe5d6,"Other city")+sw(0xc9c6bc,"City of Los Angeles")+sw(0xe2d8c0,"Unincorporated land, or a city not drawn")}
+drawLegend();
+$("abbr").textContent=CITY.map(c=>ABBR[c[0]]+" "+c[0]).join(" · ");
+const v=new THREE.Vector3();
+function placeLabels(){const w=stage.clientWidth,h=stage.clientHeight;for(const l of labs){v.set(l.x,l.yfn(),l.z).project(camera);const off=(l.lay&&l.lay!==layer)||(l.ext&&!showExt)||(l.ring&&!ringG.visible)||(names==="off"&&!l.keep&&!(l.ring&&ringG.visible))||(names==="short"&&l.ctx)||v.z>1||Math.abs(v.x)>1.1||Math.abs(v.y)>1.1;l.el.style.display=off?"none":"";if(!off)l.el.style.transform=`translate(${((v.x+1)/2*w).toFixed(1)}px,${((1-v.y)/2*h).toFixed(1)}px) translate(-50%,-100%)`}}
+/* views */
+let showExt=true,busyView=false;
+const VIEWS0={tilt:[[40,470,560],[0,30,20]],top:[[0,820,1],[0,0,0]],wide:[[290,1900,1],[290,0,-110]]},VIEWS1={tilt:[[250,640,820],[230,30,30]],top:[[230,1080,1],[230,0,0]],wide:[[290,1900,1],[290,0,-110]]};
+const VIEWS=new Proxy({},{get:(o,k)=>(showExt?VIEWS1:VIEWS0)[k]});
+let anim=null;
+function tweenTo(p1,t1,ms){const p0=camera.position.clone(),t0=controls.target.clone();
+ if(RM){camera.position.copy(p1);controls.target.copy(t1);controls.update();return}
+ const st=performance.now();anim=now=>{const k2=Math.min(1,(now-st)/ms),e=k2<.5?2*k2*k2:1-(-2*k2+2)**2/2;camera.position.lerpVectors(p0,p1,e);controls.target.lerpVectors(t0,t1,e);if(k2>=1)anim=null}}
+function goView(k){const[p,t]=VIEWS[k];tweenTo(new THREE.Vector3(...p),new THREE.Vector3(...t),700)}
+const LIM=420,LIMX=()=>showExt?900:420;
+function pan(dx,dy){const off=camera.position.clone().sub(controls.target),dist=off.length();
+ const fwd=controls.target.clone().sub(camera.position);fwd.y=0;if(fwd.lengthSq()<1e-6)fwd.set(0,0,-1);fwd.normalize();
+ const right=new THREE.Vector3().crossVectors(fwd,new THREE.Vector3(0,1,0)).normalize();
+ const step=Math.max(25,dist*.18),mv=right.multiplyScalar(dx*step).add(fwd.multiplyScalar(dy*step));
+ const t1=controls.target.clone().add(mv);t1.x=Math.max(-LIM,Math.min(LIMX(),t1.x));t1.z=Math.max(-560,Math.min(LIM,t1.z));
+ tweenTo(t1.clone().add(off),t1,300)}
+function zoom(f){const off=camera.position.clone().sub(controls.target),d=Math.max(controls.minDistance,Math.min(controls.maxDistance,off.length()*f));tweenTo(controls.target.clone().add(off.setLength(d)),controls.target.clone(),300)}
+function orbit(dTheta,dPhi){const off=camera.position.clone().sub(controls.target),sp=new THREE.Spherical().setFromVector3(off);sp.theta+=dTheta;sp.phi=Math.max(.05,Math.min(controls.maxPolarAngle,sp.phi+dPhi));tweenTo(controls.target.clone().add(new THREE.Vector3().setFromSpherical(sp)),controls.target.clone(),350)}
+/* direct gestures: one finger or left-drag turns and tilts, pinch or wheel zooms, two fingers or right/Shift-drag slide */
+function rotBy(dx,dy){const off=camera.position.clone().sub(controls.target),sp=new THREE.Spherical().setFromVector3(off),k=5/Math.max(300,stage.clientWidth);sp.theta-=dx*k;sp.phi=Math.max(.05,Math.min(controls.maxPolarAngle,sp.phi-dy*k));camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sp))}
+function panBy(dx,dy){const off=camera.position.clone().sub(controls.target),sc=off.length()*2*Math.tan(camera.fov*Math.PI/360)/Math.max(1,stage.clientHeight);
+ const fwd=controls.target.clone().sub(camera.position);fwd.y=0;if(fwd.lengthSq()<1e-6)fwd.set(0,0,-1);fwd.normalize();const right=new THREE.Vector3().crossVectors(fwd,new THREE.Vector3(0,1,0)).normalize();
+ const t=controls.target.clone().add(right.multiplyScalar(-dx*sc)).add(fwd.multiplyScalar(dy*sc/Math.max(.35,Math.cos(Math.acos(Math.min(1,off.y/off.length()))))));t.x=Math.max(-LIM,Math.min(LIMX(),t.x));t.z=Math.max(-560,Math.min(LIM,t.z));
+ controls.target.copy(t);camera.position.copy(t).add(off)}
+function zoomBy(f){const off=camera.position.clone().sub(controls.target);off.setLength(Math.max(controls.minDistance,Math.min(controls.maxDistance,off.length()*f)));camera.position.copy(controls.target).add(off)}
+function startMove(){anim=null;controls.fire()}
+const inPop=t=>pop.contains(t)||$("mvbar").contains(t)||t===$("mvtog");
+let T=null;
+const tp=e=>[...e.touches].map(t=>[t.clientX,t.clientY]);
+stage.addEventListener("touchstart",e=>{if(inPop(e.target))return;e.preventDefault();const p=tp(e);
+ if(!T){T={moved:false,multi:false,x0:p[0][0],y0:p[0][1]};startMove()}
+ if(p.length>1){T.multi=true;T.mode=null;T.acc=[0,0,0,0]}T.p=p},{passive:false});
+function turnBy(a){const off=camera.position.clone().sub(controls.target),sp=new THREE.Spherical().setFromVector3(off);sp.theta+=a;camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sp))}
+stage.addEventListener("touchmove",e=>{if(!T)return;e.preventDefault();const p=tp(e),q=T.p;
+ if(p.length===1&&q.length===1){const dx=p[0][0]-q[0][0],dy=p[0][1]-q[0][1];panBy(dx,dy);if(Math.hypot(p[0][0]-T.x0,p[0][1]-T.y0)>8)T.moved=true}
+ else if(p.length>=2&&q.length>=2){const d1=Math.hypot(q[0][0]-q[1][0],q[0][1]-q[1][1]),d2=Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]),mx=(p[0][0]+p[1][0]-q[0][0]-q[1][0])/2,my=(p[0][1]+p[1][1]-q[0][1]-q[1][1])/2;
+  let tw=Math.atan2(p[1][1]-p[0][1],p[1][0]-p[0][0])-Math.atan2(q[1][1]-q[0][1],q[1][0]-q[0][0]);if(tw>Math.PI)tw-=2*Math.PI;if(tw<-Math.PI)tw+=2*Math.PI;
+  if(!T.mode){T.acc[0]+=d2-d1;T.acc[1]+=mx;T.acc[2]+=my;T.acc[3]+=tw*60;const[a,b,c,w]=T.acc.map(Math.abs);if(Math.max(a,b,c,w)>14)T.mode=c>Math.max(a,b,w)*1.2?"tilt":"free"}
+  if(T.mode==="tilt")rotBy(0,my*1.4);else if(T.mode==="free"){if(d1>0&&d2>0)zoomBy(d1/d2);turnBy(-tw);if(Math.abs(mx)>Math.abs(my))rotBy(mx*.8,0)}T.moved=true}
+ T.p=p},{passive:false});
+const tEnd=e=>{if(!T)return;if(e.touches.length){T.p=tp(e);return}const t=T;T=null;if(e.type==="touchend"&&!t.moved&&!t.multi)tapAt(t.x0,t.y0)};
+stage.addEventListener("touchend",tEnd);stage.addEventListener("touchcancel",tEnd);
+for(const g of["gesturestart","gesturechange","gestureend"])stage.addEventListener(g,e=>e.preventDefault(),{passive:false});
+let M=null;
+renderer.domElement.addEventListener("mousedown",e=>{e.preventDefault();stage.focus({preventScroll:true});M={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,pan:!(e.button===2||e.button===1||e.shiftKey||e.ctrlKey||e.metaKey||e.altKey),moved:false};startMove()});
+addEventListener("mousemove",e=>{if(!M)return;const dx=e.clientX-M.x,dy=e.clientY-M.y;M.x=e.clientX;M.y=e.clientY;M.pan?panBy(dx,dy):rotBy(dx,dy);if(Math.hypot(e.clientX-M.x0,e.clientY-M.y0)>6)M.moved=true});
+addEventListener("mouseup",e=>{if(!M)return;const m=M;M=null;if(!m.moved&&e.button===0)tapAt(e.clientX,e.clientY)});
+stage.addEventListener("contextmenu",e=>{if(!inPop(e.target))e.preventDefault()});
+renderer.domElement.addEventListener("wheel",e=>{e.preventDefault();anim=null;if(!e.ctrlKey&&Math.abs(e.deltaX)>Math.abs(e.deltaY)){rotBy(Math.max(-60,Math.min(60,e.deltaX))*1.2,0);return}zoomBy(Math.exp(Math.max(-60,Math.min(60,e.deltaY))*.004))},{passive:false});
+/* small fallback: move buttons that stay hidden until asked for */
+$("mvtog").onclick=()=>{const b=$("mvbar"),open=b.hidden;b.hidden=!open;$("mvtog").setAttribute("aria-expanded",open)};
+document.querySelectorAll("[data-mv]").forEach(b=>b.onclick=()=>{const[k,a,c]=b.dataset.mv.split(",");if(k==="p")pan(+a,+c);else if(k==="z")zoom(+a);else if(k==="o")orbit(+a,+c);else goView(mode==="rings"?"wide":mode==="count"||mode==="rate"?"tilt":"top")});
+const hint=$("hint"),coarse=matchMedia("(pointer: coarse)").matches;
+hint.textContent=coarse?"One finger: move · Pinch: zoom · Two fingers up or down: tilt · Twist or two fingers sideways: turn · Tap a city or campus":"Drag to move · Scroll to zoom · Right-drag (or Ctrl-drag) to turn and tilt · Q and E turn · Click a city or campus";
+let hintT=setTimeout(()=>hint.classList.add("off"),6000);
+const hideHint=()=>{clearTimeout(hintT);setTimeout(()=>hint.classList.add("off"),1500)};
+controls.addEventListener("start",hideHint);
+stage.addEventListener("keydown",e=>{const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];
+ if(k){pan(...k);e.preventDefault()}else if(e.key==="q"||e.key==="Q"){orbit(-0.35,0);e.preventDefault()}else if(e.key==="e"||e.key==="E"){orbit(0.35,0);e.preventDefault()}else if(e.key==="PageUp"){orbit(0,-0.15);e.preventDefault()}else if(e.key==="PageDown"){orbit(0,0.15);e.preventDefault()}else if(e.key==="+"||e.key==="="){zoom(.75);e.preventDefault()}else if(e.key==="-"||e.key==="_"){zoom(1/.75);e.preventDefault()}});
+camera.position.set(...VIEWS.tilt[0]);controls.target.set(...VIEWS.tilt[1]);controls.update();
+/* heights */
+let hAnim=null;
+function setMode(m,fromLayer){if(!fromLayer&&layer){layer=null;baG.visible=false;document.querySelectorAll("[data-ly]").forEach(b=>b.setAttribute("aria-pressed","false"));$("tot").innerHTML=totDefault;lyNote.hidden=true}mode=m;$("view").value=m;const hk=m==="count"||m==="rate"?m:"flat";
+ blocks.forEach((b,i)=>{b.userData.base=colorFor(CITY[i],m);b.material.color.copy(b.userData.base)});select(sel);
+ ringG.visible=m==="rings";drawLegend();
+ if(!fromLayer)goView(m==="rings"?"wide":hk==="flat"?"top":"tilt");
+ const from=blocks.map(b=>b.scale.y),to=CITY.map(c=>H[hk](c));if(RM){blocks.forEach((b,i)=>b.scale.y=to[i]);return}
+ const st=performance.now();hAnim=now=>{const k=Math.min(1,(now-st)/600),e=1-(1-k)**3;blocks.forEach((b,i)=>b.scale.y=from[i]+(to[i]-from[i])*e);if(k>=1)hAnim=null}}
+$("view").onchange=e=>setMode(e.target.value);
+$("names").onchange=e=>{names=e.target.value;labs.forEach(l=>{if(l.city)l.el.textContent=names==="short"?ABBR[l.city]:l.city})};
+$("mNear").onclick=()=>{showExt=!showExt;$("mNear").setAttribute("aria-pressed",showExt);blocks.forEach(b=>{if(b.userData.ext)b.visible=showExt});if(!showExt&&sel>=0&&CITY[sel][5])select(-1);if(rad)drawRad();goView(mode==="rings"?"wide":mode==="count"||mode==="rate"?"tilt":"top")};
+/* distances: each city center to CSUDH and to the nearest campus with an MBA today (straight-line, approximate) */
+const MI=(a,b)=>Math.hypot((a[0]-b[0])/MX,(a[1]-b[1])/MZ);
+const DCS=CITY.map(c=>MI(CEN[c[0]],CAMPUS_XY));
+const MBAXY=MBA.map(([nm,la,lo])=>[nm,[40+(lo+118.44)*2080,15+(33.98-la)*2400]]);
+const NB=CITY.map(c=>MBAXY.map(([nm,xy])=>[nm,MI(CEN[c[0]],xy)]).sort((a,b)=>a[1]-b[1])[0]);
+/* distance filter */
+let rad=0;const filtG=new THREE.Group();scene.add(filtG);
+function inRad(i){return rad>0&&DCS[i]<=rad}
+function drawRad(){filtG.clear();const out=$("radt");$("radv").textContent=rad?rad+(rad===1?" mile":" miles"):"any distance";
+ if(!rad){out.hidden=true;select(sel);return}
+ const pts=[];for(let a=0;a<=120;a++){const t=a/120*Math.PI*2;pts.push(new THREE.Vector3(CAMPUS_XY[0]-CX+Math.cos(t)*rad*MX,5,CAMPUS_XY[1]-CZ+Math.sin(t)*rad*MZ))}
+ filtG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x860038})));
+ const ins=CITY.map((c,i)=>i).filter(i=>inRad(i)&&(showExt||!CITY[i][5])),tot=ins.reduce((t,i)=>t+CITY[i][1],0);
+ const tc=ins.filter(i=>!CITY[i][5]).reduce((t,i)=>t+CITY[i][1],0);out.hidden=false;out.innerHTML=`<b>${fmt(tot)}</b> adults with a bachelor’s or higher in the ${ins.length} ${ins.length===1?"city":"cities"} whose center is within ${rad} miles of CSUDH: ${fmt(tc)} in the service area and ${fmt(tot-tc)} in nearby cities (straight-line distance, approximate)`;select(sel)}
+$("rad").addEventListener("input",e=>{rad=+e.target.value;drawRad()});
+/* search: type a city, fly there, open its card */
+const dl=$("clist");dl.innerHTML=CITY.map(c=>`<option value="${esc(c[0])}">`).join("");
+function flyTo(i){const[x,z]=CEN[CITY[i][0]],t=new THREE.Vector3(x-CX,0,z-CZ);const off=camera.position.clone().sub(controls.target);off.setLength(Math.min(off.length(),620));tweenTo(t.clone().add(off),t,800)}
+function findCity(q){q=q.trim().toLowerCase();if(!q)return -1;let i=CITY.findIndex(c=>c[0].toLowerCase()===q||(ABBR[c[0]]||"").toLowerCase()===q);if(i<0)i=CITY.findIndex(c=>c[0].toLowerCase().startsWith(q));if(i<0)i=CITY.findIndex(c=>c[0].toLowerCase().includes(q));return i}
+function doSearch(){const inp=$("csearch"),i=findCity(inp.value);if(i<0){if(inp.value.trim())inp.setCustomValidity("No city by that name on this map"),inp.reportValidity&&inp.reportValidity();return}inp.setCustomValidity("");
+ if(CITY[i][5]&&!showExt)$("mNear").onclick();inp.value=CITY[i][0];flyTo(i);select(i);inp.blur()}
+$("csearch").addEventListener("change",doSearch);$("csearch").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();doSearch()}});
+$("csearch").addEventListener("input",e=>{e.target.setCustomValidity("");if(CITY.some(c=>c[0]===e.target.value))doSearch()});
+/* layers chosen with the buttons above the map: one at a time */
+const CXY={CSUDH:[CAMPUS_XY[0],CAMPUS_XY[1]]};MBA.forEach(([nm,la,lo])=>CXY[nm]=[40+(lo+118.44)*2080,15+(33.98-la)*2400]);
+const LYM={"CSUDH":["Planned","plan"],"CSU Long Beach":["Not published","na"],"CSU Fullerton":["Not published","na"],"Cal State LA":["207 enrolled",""],"USC Marshall":["264 entering",""],"UCLA Anderson":["527 entering",""],"LMU":["≈200 MBA + MS",""]};
+const LYT={"CSUDH":["$30,508","gold"],"CSU Long Beach":["$35K–$40K",""],"CSU Fullerton":["$60,000",""],"Cal State LA":["$35,100",""],"LMU":["$68K–$80K",""],"UCLA Anderson":["$160,946",""],"USC Marshall":["$186,121",""]};
+for(const[lay,D,y]of[["mba",LYM,58],["tui",LYT,58]])for(const k in D){const[x,z]=CXY[k];addLab(D[k][0],"lyr "+D[k][1],x-CX,z-CZ,()=>y);Object.assign(labs[labs.length-1],{lay,keep:true,campus:k})}
+const baG=new THREE.Group();baG.visible=false;scene.add(baG);
+const kf=n=>n>=1000?Math.round(n/1000)+"K":String(n);
+CITY.forEach(c=>{const[x,z]=CEN[c[0]],ext=!!c[5];const m=new THREE.Mesh(new THREE.CircleGeometry(Math.sqrt(c[1])*.17,40),new THREE.MeshBasicMaterial({color:ext?0x8a8170:0x860038,transparent:true,opacity:.5,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(x-CX,4,z-CZ);m.userData.ext=ext;baG.add(m);
+ if(c[1]>=10000){addLab(kf(c[1]),"lyr bac"+(ext?" ex":""),x-CX,z-CZ,()=>5);Object.assign(labs[labs.length-1],{lay:"ba",keep:true,ext})}});
+const MXm=2080/(69.17*Math.cos(33.86*Math.PI/180)),MZm=2400/69.17;
+const NEAR=CITY.map(c=>{const p=CEN[c[0]];let best=null,bd=1e9;for(const k in CXY){const d=Math.hypot((p[0]-CXY[k][0])/MXm,(p[1]-CXY[k][1])/MZm);if(d<bd){bd=d;best=k}}return best==="CSUDH"});
+const totDefault=$("tot").innerHTML,lyNote=$("lynote");let preMode=null;
+function setLayer(k){if(k===layer)k=null;
+ if(k&&!layer)preMode=mode;layer=k;
+ document.querySelectorAll("[data-ly]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.ly===k)));
+ if(k==="ba")setMode("flatArea",true);else if(k)setMode("rings",true);else setMode(preMode||"rings",true);
+ baG.visible=k==="ba";
+ if(k==="near")blocks.forEach((b,i)=>{b.userData.base=new THREE.Color(NEAR[i]?0x860038:0xd9d4c8);b.material.color.copy(b.userData.base)});
+ goView(k?"wide":(mode==="rings"?"wide":mode==="count"||mode==="rate"?"tilt":"top"));
+ const nN=CITY.filter((c,i)=>NEAR[i]),nT=nN.reduce((t,c)=>t+c[1],0),nX=nN.filter(c=>c[5]);
+ const T={ba:[`<span><b>${fmt(CORE_T+EXT_T)}</b> adults with a bachelor’s or higher in 30 cities</span><span><b>${fmt(CORE_T)}</b> in the 15 service-area cities</span><span><b>${fmt(EXT_T)}</b> in 15 nearby cities</span>`,"Each circle is sized by the number of adults 25 and over with a bachelor’s degree or higher (American Community Survey 2024). Labels show cities with 10,000 or more."],
+  mba:[`<span><b>Planned:</b> a CSUDH MBA, next to six campuses that already run one</span>`,"Cal State LA: MBA enrollment, fall 2025. USC and UCLA: entering classes, full-time plus part-time or Fully Employed (2025 and 2026). LMU: MBA and MS students together, school-reported. CSULB and CSUF do not publish MBA enrollment. Tap a campus for its card."],
+  tui:[`<span><b>$30,508</b> estimated cost of a whole CSUDH MBA, lower than the six nearby programs shown</span>`,"Tuition for the whole program, using the part-time or evening MBA where a school has one. CSUDH is an estimate at CSU graduate tuition and campus fees for four semesters plus the CSU business fee of $321 a unit, the same pricing as other state-supported CSU MBAs; CSU Fullerton is also an estimate. Sources are on the main site’s Low tuition page."],
+  near:[`<span><b>${fmt(nT)}</b> adults with a bachelor’s or higher live in the ${nN.length} cities where CSUDH would be the closest MBA campus</span>`,`Straight-line distance from each city’s center to the nearest campus with an MBA, so it is approximate. CSUDH has no MBA today; this shows where a CSUDH MBA would be closest. ${nX.length} of these cities are outside the service area (${nX.map(c=>c[0]).join(", ")}).`]}[k];
+ $("tot").innerHTML=k?T[0]:totDefault;lyNote.hidden=!k;lyNote.textContent=k?T[1]:"";drawLegend()}
+document.querySelectorAll("[data-ly]").forEach(b=>b.onclick=()=>setLayer(b.dataset.ly));
+addEventListener("message",e=>{if(e.source!==parent||parent===window)return;const k=e.data&&e.data.ly;if(["ba","mba","tui","near"].includes(k)&&k!==layer)setLayer(k)});
+/* pick */
+let sel=-1;
+function select(i){sel=i;blocks.forEach((b,j)=>{b.material.color.copy(b.userData.base);if(i>=0&&j!==i)b.material.color.lerp(new THREE.Color(0xffffff),.45);if(rad>0&&!inRad(j))b.material.color.lerp(new THREE.Color(0xf4f1ea),.75)});labs.forEach((l,j)=>l.el.classList.toggle("sel",j===i));
+ if(i<0){pop.hidden=true;return}
+ const c=CITY[i],p=CPOP[c[0]],r=RATE[c[4]],below=c[2]<r,max=Math.max(c[2],r,80),ext=!!c[5],tot=ext?EXT_T:CORE_T;
+ pop.innerHTML=`<div class="hd"><h2>${esc(c[0])}</h2><button type="button" class="x" id="pX" aria-label="Close">×</button></div>
+ <div class="big${below?" g":""}">${fmt(c[1])}</div><div class="k">adults with a bachelor’s or higher (ACS 2024 ${esc(c[3])}, margin ±${fmt(p[1])})</div>
+ <div class="cmp"><div><span>${esc(c[0])}</span><span class="t" style="width:${(c[2]/max*100).toFixed(1)}%;background:${below?"#e0a800":"#2e8b6e"}"></span><span class="n">${c[2]}%</span></div><div><span>${CNAME[c[4]]}</span><span class="t" style="width:${(r/max*100).toFixed(1)}%;background:#9a9ba0"></span><span class="n">${r}%</span></div></div>
+ <div class="row"><span>Miles from CSUDH</span><b>${DCS[i].toFixed(1)}</b></div>
+ <div class="row"><span>Closest campus with an MBA today</span><b>${esc(NB[i][0])}, ${NB[i][1].toFixed(1)} mi</b></div>
+ <div class="row"><span>Would CSUDH be closer?</span><b>${DCS[i]<NB[i][1]?"Yes":"No"}</b></div>
+ <div class="row"><span>Population</span><b>${fmt(p[0])}</b></div>
+ <div class="row"><span>Area</span><b>${ext?"Nearby, outside the service area":"CSUDH service area"}</b></div>
+ <div class="row"><span>Group</span><b>${below?"Below "+CNAME[c[4]]+" rate":"At or above "+CNAME[c[4]]+" rate"}</b></div>
+ <div class="row"><span>Share of the ${ext?"nearby cities’":"service area’s"} ${fmt(tot)} degree holders</span><b>${(c[1]/tot*100).toFixed(1)}%</b></div>${ext?`<p class="xn">Outside CSUDH’s service area. Cal State Long Beach and Cal State Fullerton both run their own MBA programs in this part of the region.</p>`:""}`;
+ pop.hidden=false;$("pX").onclick=()=>select(-1)}
+function showCampus(k){select(-1);const d=CAMP[k];if(!d)return;const rows=a=>a.map(r=>`<div class="row"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join("");
+ pop.innerHTML=`<div class="hd"><h2>${esc(d.n)}</h2><button type="button" class="x" id="pX" aria-label="Close">×</button></div>
+ <h3 class="ph">Enrollment</h3><div class="k">${esc(d.ey)}</div>${rows(d.e)}
+ <h3 class="ph">MBA</h3>${rows(d.m)}${d.t.length?`<h3 class="ph">Tuition</h3>${rows(d.t)}`:""}
+ <p class="xn">${k==="CSUDH"?"":"Campus-wide totals include every program. "}“Business master’s awarded” counts IPEDS master’s degrees in business fields, which include programs other than the MBA. Sources: ${esc(d.s)}</p>`;
+ pop.hidden=false;$("pX").onclick=()=>select(-1)}
+function campusAt(x,y){for(const l of labs){if(!l.campus||l.el.style.display==="none")continue;const b=l.el.getBoundingClientRect();if(x>=b.left-8&&x<=b.right+8&&y>=b.top-8&&y<=b.bottom+8)return l.campus}
+ const objs=[];cam.traverse(o=>{if(o.isMesh)objs.push(o)});if(ringG.visible)ringG.children.forEach(o=>{if(o.isMesh&&o.userData.campus)objs.push(o)});const h=ray.intersectObjects(objs,false)[0];return h?h.object.userData.campus:null}
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();let lastTap=null;
+function tapAt(x,y){const now=performance.now();if(lastTap&&now-lastTap[0]<380&&Math.hypot(x-lastTap[1],y-lastTap[2])<40){lastTap=null;goView(mode==="rings"?"wide":mode==="count"||mode==="rate"?"tilt":"top");return}
+ lastTap=[now,x,y];const r=renderer.domElement.getBoundingClientRect();ndc.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);const ck=campusAt(x,y);if(ck){showCampus(ck);return}const hit=ray.intersectObjects(blocks.filter(b=>b.visible),false)[0];select(hit?hit.object.userData.i:-1)}
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!pop.hidden)select(-1)});
+/* loop */
+function size(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+const ro=new ResizeObserver(size);ro.observe(stage);size();
+/* start in the flat "miles from CSUDH and MBA campuses" view with short names */
+$("names").value="short";$("names").onchange({target:{value:"short"}});
+camera.position.set(...VIEWS.wide[0]);controls.target.set(...VIEWS.wide[1]);controls.update();
+blocks.forEach(b=>b.scale.y=2);setMode("rings");anim=null;hAnim=null;
+renderer.setAnimationLoop(now=>{baG.children.forEach(m=>{if(m.userData.ext)m.visible=showExt});anim&&anim(now);hAnim&&hAnim(now);controls.update();renderer.render(scene,camera);placeLabels()});
+}
+</script>
+<script>{const post=()=>{try{parent.postMessage({h3d:document.documentElement.scrollHeight},"*")}catch(e){}};new ResizeObserver(post).observe(document.body);addEventListener("load",post);post()}</script>
+</body>
+</html>
